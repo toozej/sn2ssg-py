@@ -19,9 +19,9 @@ TITLE_TO_SUMMARY_SUBSTITUTIONS = [
 ]
 
 # Exponential backoff configuration
-MAX_RETRIES = int(os.environ.get("MAX_RETRIES", 5))
-BASE_DELAY = float(os.environ.get("BASE_DELAY", 1.0))
-MAX_DELAY = float(os.environ.get("MAX_DELAY", 300.0))  # 5 minutes max
+MAX_RETRIES = int(os.environ.get("MAX_RETRIES", "5"))
+BASE_DELAY = float(os.environ.get("BASE_DELAY", "1.0"))
+MAX_DELAY = float(os.environ.get("MAX_DELAY", "300.0"))  # 5 minutes max
 
 
 def _exponential_backoff_delay(
@@ -93,8 +93,7 @@ def _gather_header_info(pattern: str, note: list[str]) -> tuple[str, str, list[s
             elif key == "Date":
                 date = value
             elif key == "Tags":
-                for item in value.split(","):
-                    tags.append(item)
+                tags.extend(value.split(","))
     return title, date, tags
 
 
@@ -269,10 +268,10 @@ def _create_ssg_header(
         # if we don't end up setting a summary, set the summary field to a blank string
         # which causes the summary to not be utilized at all
         template = template.replace("{{summary}}", "")
-    except Exception as e:
+    except (TypeError, ValueError, re.error, IndexError) as e:
         print(f"Field missing when templating SSG header: {e}, carrying on!")
 
-    return [x for x in template.split("\n")]
+    return template.split("\n")
 
 
 def _prepend_ssg_header(new_header: list[str], note: list[str]) -> list[str]:
@@ -326,7 +325,7 @@ def _write_note_file(
             output_file.write(new_content)
             print(f"File '{file_path}' has been written successfully.")
 
-    except Exception as e:
+    except (OSError, ValueError) as e:
         title = "sn2ssg FATAL error"
         message = f"FATAL: error writing note {file_path}: {e}"
         print(message)
@@ -396,7 +395,7 @@ def _run_sncli_with_backoff(tag_to_download: str, input_filename: str) -> bool:
             else:
                 print(f"All {MAX_RETRIES} attempts failed for sncli dump")
                 return False
-        except Exception as e:
+        except (OSError, TypeError, ValueError) as e:
             print(f"Unexpected error during sncli dump attempt {attempt + 1}: {e}")
 
             if attempt < MAX_RETRIES - 1:
@@ -484,7 +483,7 @@ def _validate_dumped_notes_have_tag_to_download_with_backoff(
             else:
                 print(f"File not found after {MAX_RETRIES} attempts")
                 return False
-        except Exception as e:
+        except (OSError, TypeError, ValueError) as e:
             print(f"Unexpected error during validation attempt {attempt + 1}: {e}")
             if attempt < MAX_RETRIES - 1:
                 delay = _exponential_backoff_delay(attempt)
@@ -522,9 +521,7 @@ def _get_note_header(note: list[str]) -> list[str]:
     :param note: List of strings, each representing a line from a note.
     :return: A list of strings representing the header lines of the note.
     """
-    return [
-        line for line in note if line.startswith("|") or line.endswith("|") or line.startswith("+-")
-    ]
+    return [line for line in note if line.startswith(("|", "+-")) or line.endswith("|")]
 
 
 def _adjust_note_header_title(note_header: list[str], title_addition: str) -> list[str]:
@@ -693,10 +690,9 @@ def main():
     os.remove(input_filename)
 
     # sleep until the next execution
-    time_to_sleep = int(os.environ.get("POLLING_CYCLE", 3600))
+    time_to_sleep = int(os.environ.get("POLLING_CYCLE", "3600"))
     print(f"sn2ssg ran successfully! Sleeping {time_to_sleep} before next cycle.")
     time.sleep(time_to_sleep)
-    return
 
 
 if __name__ == "__main__":

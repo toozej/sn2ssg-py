@@ -1,26 +1,26 @@
-from unittest.mock import patch, mock_open
 import os
 import subprocess
+from unittest.mock import mock_open, patch
 
 from sn2ssg import (
-    _write_note_file,
-    _ensure_num_parsed_notes_matches_outputted_notes,
-    _send_gotify_notification,
-    _get_note_header,
-    _process_note,
-    _gather_header_info,
+    _convert_date_format,
     _convert_title_to_filename,
     _convert_title_to_slug,
-    _split_notes,
-    _convert_date_format,
     _create_ssg_header,
-    _prepend_ssg_header,
-    _trash_sncli_log,
-    _delete_existing_title,
     _delete_existing_header,
+    _delete_existing_title,
+    _ensure_num_parsed_notes_matches_outputted_notes,
     _exponential_backoff_delay,
+    _gather_header_info,
+    _get_note_header,
+    _prepend_ssg_header,
+    _process_note,
     _run_sncli_with_backoff,
+    _send_gotify_notification,
+    _split_notes,
+    _trash_sncli_log,
     _validate_dumped_notes_have_tag_to_download_with_backoff,
+    _write_note_file,
 )
 
 
